@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Job Application Autofill</title>
+    <link rel="icon" type="image/png" href="icons/icon32.png">
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">SMART AUTOFILL + GROQ AI</p>
+        <h1>Job autofill</h1>
+        <p class="intro">Save your details once, use Groq AI on new questions, and grow your knowledge base automatically.</p>
+      </header>
+
+      <div id="site-status" class="site-status" role="status">Checking current site…</div>
+
+      <label class="toggle-option">
+        <input id="all-sites-toggle" type="checkbox" checked>
+        <span>Enable on all websites</span>
+      </label>
+
+      <div class="action-row">
+        <button id="site-toggle" class="site-toggle" type="button" disabled>Disable on this site</button>
+        <button id="fill-page" class="fill-page-button" type="button" disabled>Fill page now</button>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab-button active" type="button" data-tab="profile">Profile</button>
+        <button class="tab-button" type="button" data-tab="resume">Resume</button>
+        <button class="tab-button" type="button" data-tab="kb">KB (<span id="kb-count">0</span>)</button>
+        <button class="tab-button" type="button" data-tab="ai">Groq AI</button>
+        <button class="tab-button" type="button" data-tab="otp">OTP</button>
+      </nav>
+
+      <section id="tab-profile" class="tab-panel active">
+        <form id="profile-form">
+          <div class="field-grid">
+            <label>Full name<input name="fullName" autocomplete="name"></label>
+            <label>Email<input name="email" type="email" autocomplete="email"></label>
+            <label>Country code<input name="countryCode" autocomplete="tel-country-code" placeholder="e.g. +91"></label>
+            <label>Phone (10 digits)<input name="phone" type="tel" autocomplete="tel-national" placeholder="e.g. 9876543210"></label>
+            <label>City<input name="city" autocomplete="address-level2" placeholder="e.g. Mathura"></label>
+            <label>State<input name="state" autocomplete="address-level1" placeholder="e.g. Uttar Pradesh"></label>
+            <label>Country<input name="country" autocomplete="country-name" placeholder="e.g. India"></label>
+            <label>Pincode / ZIP code<input name="postalCode" autocomplete="postal-code" placeholder="e.g. 281001"></label>
+            <label>Location<input name="location" placeholder="Auto or custom"></label>
+            <label>Current company<input name="company" autocomplete="organization"></label>
+            <label>Current job title<input name="jobTitle"></label>
+            <label>Notice period<input name="noticePeriod" placeholder="e.g. 30 days"></label>
+            <label>Years of experience<input name="experience" placeholder="e.g. 5 years"></label>
+            <label>Current CTC<input name="currentCtc" placeholder="e.g. 8 LPA or 800000"></label>
+            <label>Expected CTC<input name="expectedCtc" placeholder="e.g. 14 LPA or 1400000"></label>
+            <label class="wide">LinkedIn profile<input name="linkedin" type="url" autocomplete="url" placeholder="https://linkedin.com/in/..."></label>
+            <label class="wide">How did you find this job?<input name="jobSource" value="LinkedIn" placeholder="e.g. LinkedIn"></label>
+            <label class="wide">Password (optional)<input name="password" type="password" autocomplete="new-password"></label>
+          </div>
+
+          <label class="password-option">
+            <input name="autofillPassword" type="checkbox">
+            <span>Allow password autofill on enabled sites</span>
+          </label>
+
+          <button class="save-button" type="submit">Save profile</button>
+          <p id="save-status" class="save-status" role="status"></p>
+        </form>
+      </section>
+
+      <section id="tab-resume" class="tab-panel">
+        <p class="section-hint">Upload your resume (PDF, DOCX, RTF, TXT, MD) or paste it below. Original wording is preserved verbatim for Groq AI and can auto-fill empty profile fields.</p>
+        <form id="resume-form" class="resume-form">
+          <label class="file-upload-button">
+            <span>Upload Resume (PDF, DOCX, RTF, TXT, MD)</span>
+            <input id="resume-file" type="file" accept=".pdf,.docx,.rtf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,application/rtf" hidden>
+          </label>
+          <div id="resume-meta" class="resume-meta">No resume file loaded yet.</div>
+          <label>Original resume text
+            <textarea id="resume-text" name="resumeText" rows="10" placeholder="Upload a resume file or paste your full resume here…"></textarea>
+          </label>
+          <div class="action-row">
+            <button class="save-button" type="submit">Save resume</button>
+            <button id="extract-profile" class="site-toggle enabled" type="button">Fill empty profile</button>
+          </div>
+          <p id="resume-status" class="save-status" role="status"></p>
+        </form>
+      </section>
+
+      <section id="tab-kb" class="tab-panel">
+        <p class="section-hint">When Groq doesn't know a question, your typed answer is automatically saved here for future applications.</p>
+        <form id="kb-form" class="kb-form">
+          <label>Question<input name="kbQuestion" placeholder="e.g. Are you willing to relocate?"></label>
+          <label>Answer<input name="kbAnswer" placeholder="e.g. Yes"></label>
+          <button class="save-button" type="submit">Add to Knowledge Base</button>
+        </form>
+        <input id="kb-search" class="kb-search" type="search" placeholder="Search learned questions…">
+        <div id="kb-list" class="kb-list"></div>
+      </section>
+
+      <section id="tab-ai" class="tab-panel">
+        <p class="section-hint">Optional: Add your own Groq API key from console.groq.com so Groq AI can answer unfamiliar questions using your Profile, Resume, and Knowledge Base.</p>
+        <form id="groq-form" class="groq-form">
+          <label class="toggle-option">
+            <input name="groqEnabled" type="checkbox" checked>
+            <span>Use Groq AI for unknown questions</span>
+          </label>
+          <label>Groq API Key<input name="groqApiKey" type="password" placeholder="Enter your gsk_... key"></label>
+          <label>Groq Model<input name="groqModel" placeholder="openai/gpt-oss-20b"></label>
+          <div class="action-row">
+            <button class="save-button" type="submit">Save AI settings</button>
+            <button id="test-groq" class="site-toggle enabled" type="button">Test Groq</button>
+          </div>
+          <p id="groq-status" class="save-status" role="status"></p>
+        </form>
+        <div class="danger-zone">
+          <button id="clear-data" class="clear-data-button" type="button">Clear all saved data</button>
+        </div>
+      </section>
+
+      <section id="tab-otp" class="tab-panel">
+        <p class="section-hint">When a job site sends a verification code, AutoFill reads recent emails (read-only Gmail access) and fills the code only if it comes from the site's own organisation and is new. The code is never submitted for you.</p>
+        <div id="otp-status" class="otp-status" role="status">Checking Gmail connection…</div>
+        <div class="action-row">
+          <button id="otp-connect" class="site-toggle enabled" type="button" disabled>Connect Gmail</button>
+          <button id="otp-disconnect" class="site-toggle" type="button" disabled>Disconnect</button>
+        </div>
+        <form id="otp-form" class="groq-form">
+          <label class="toggle-option">
+            <input name="otpEnabled" type="checkbox">
+            <span>Auto-fill OTP codes from Gmail</span>
+          </label>
+          <label>Extra trusted sender domains<input name="otpTrusted" placeholder="e.g. mailer.example.in, hr-portal.com"></label>
+          <p class="section-hint">Optional. Emails from these domains are accepted for any site. Leave empty to accept only the site's own organisation and known ATS vendors.</p>
+          <div class="action-row">
+            <button class="save-button" type="submit">Save OTP settings</button>
+          </div>
+          <p id="otp-save-status" class="save-status" role="status"></p>
+        </form>
+        <p class="section-hint">Setup: in Google Cloud Console, create a "Web application" OAuth client with the Gmail read-only scope and add this redirect URI (including the trailing <code>/</code>):</p>
+        <div class="otp-redirect-row">
+          <span id="otp-redirect" class="otp-redirect"></span>
+          <button id="otp-copy-redirect" class="otp-copy-button" type="button" disabled>Copy URI</button>
+        </div>
+      </section>
+
+      <footer>Profile, resume, and knowledge base stay in this browser. Passwords are never sent to Groq AI.</footer>
+    </main>
+    <script src="resume-parser.js"></script>
+    <script src="popup.js"></script>
+    <script src="otp-popup.js"></script>
+  </body>
+</html>
